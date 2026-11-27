@@ -1,0 +1,267 @@
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+public class PlayerMagneticBoots : MonoBehaviour
+{
+    [Header("Magnetic Boots")]
+    [SerializeField] private KeyCode activationKey = KeyCode.E;
+
+    [Header("Surface Detection")]
+    [SerializeField] private float attractionRange = 2.5f;
+
+    private PlayerGravity playerGravity;
+    private bool isOnMagneticSurface;
+    private bool previousZeroGravity;
+
+    [Header("Magnetic Attraction")]
+    [SerializeField] private float attractionForce = 15f;
+    [SerializeField] private float maximumAttractionSpeed = 12f;
+
+    private Rigidbody rb;
+    private Vector3 attractionTarget;
+    private Collider nearestMagneticCollider;
+    private bool isAttached;
+    [SerializeField] private float attachmentDistance = 1.25f;
+    [SerializeField] private float detachDistance = 2f;
+    private Collider attachedMagneticCollider;
+    [SerializeField] private float surfaceSwitchMargin = 0.25f;
+    private float surfaceSwitchLockUntil;
+    [SerializeField] private float surfaceSwitchLockDuration = 0.75f;
+    public bool IsAttached => isAttached;
+    public Vector3 SurfaceNormal { get; private set; }
+
+    public bool BootsActive { get; private set; }
+
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        playerGravity = GetComponent<PlayerGravity>();
+    }
+
+    private void Update()
+    {
+        if (!BootsActive)
+            FindNearestMagneticSurface();
+
+        if(Input.GetKeyDown(activationKey))
+        {
+            ToggleBoots();
+        }
+    }
+
+    private void FixedUpdate()
+{
+    if (!BootsActive)
+        return;
+
+    FindNearestMagneticSurface();
+
+    if (nearestMagneticCollider == null)
+        return;
+
+    Vector3 direction = -SurfaceNormal;
+
+    float distance = Vector3.Distance(
+        transform.position,
+        attractionTarget
+    );
+
+    // Check whether the player has walked away
+    // from the surface they were attached to.
+    if (isAttached)
+    {
+        if (distance > detachDistance)
+        {
+            isAttached = false;
+            attachedMagneticCollider = null;
+            BootsActive = false;
+
+            if (playerGravity != null)
+            {
+                playerGravity.SetZeroGravity(previousZeroGravity);
+            }
+
+            Debug.Log("Magnetic boots automatically detached!");
+        }
+
+        return;
+    }
+
+    if (distance <= attachmentDistance)
+    {
+        rb.linearVelocity = Vector3.zero;
+
+        isAttached = true;
+        attachedMagneticCollider = nearestMagneticCollider;
+
+        return;
+    }
+
+    rb.AddForce(
+        direction * attractionForce,
+        ForceMode.Acceleration
+    );
+
+    rb.linearVelocity = Vector3.ClampMagnitude(
+        rb.linearVelocity,
+        maximumAttractionSpeed
+    );
+}
+
+    private void FindNearestMagneticSurface()
+    {
+        isOnMagneticSurface = false;
+
+        Collider previousSurface = attachedMagneticCollider;
+
+        Collider bestAlternative = null;
+        Vector3 bestAlternativePoint = Vector3.zero;
+        float bestAlternativeDistance = Mathf.Infinity;
+
+        Collider[] nearbyColliders = Physics.OverlapSphere(transform.position, attractionRange, ~0, QueryTriggerInteraction.Ignore);
+
+        foreach(Collider nearbyCollider in nearbyColliders)
+        {
+            MagneticSurface surface = 
+            nearbyCollider.GetComponentInParent<MagneticSurface>();
+
+            if(surface == null)
+            continue;
+
+            if(BootsActive && isAttached && nearbyCollider == previousSurface)
+            continue;
+
+            Vector3 point = 
+            nearbyCollider.ClosestPoint(transform.position);
+
+            float distance = 
+            Vector3.Distance(transform.position, point);
+
+            if(distance < bestAlternativeDistance)
+            {
+                bestAlternativeDistance = distance;
+                bestAlternative = nearbyCollider;
+                bestAlternativePoint = point;
+
+            }
+        }
+        if(BootsActive && isAttached && previousSurface != null)
+        {
+            Vector3 currentPoint =
+            previousSurface.ClosestPoint(transform.position);
+
+            float currentDistance = 
+            Vector3.Distance(transform.position, currentPoint);
+
+            if(bestAlternative != null && bestAlternativeDistance + surfaceSwitchMargin < currentDistance && Time.time >= surfaceSwitchLockUntil)
+            {
+                attachedMagneticCollider = bestAlternative;
+                nearestMagneticCollider = bestAlternative;
+                attractionTarget = bestAlternativePoint;
+                surfaceSwitchLockUntil =
+                Time.time + surfaceSwitchLockDuration;
+            }
+            else
+            {
+                nearestMagneticCollider = previousSurface;
+                attractionTarget = currentPoint;
+            }
+        }
+        else
+        {
+            nearestMagneticCollider = bestAlternative;
+            attractionTarget = bestAlternativePoint;
+        }
+
+        isOnMagneticSurface = nearestMagneticCollider != null;
+
+        if (nearestMagneticCollider != null)
+        {
+            Vector3 rawNormal = transform.position - attractionTarget;
+            SurfaceNormal = GetSurfaceNormal(rawNormal);
+        }
+        else
+        {
+            SurfaceNormal = Vector3.zero;
+        }
+    }
+
+    private Vector3 GetSurfaceNormal(Vector3 rawNormal)
+    {
+        if (rawNormal.sqrMagnitude <= 0.0001f)
+            return SurfaceNormal;
+
+        rawNormal.Normalize();
+
+        return Mathf.Abs(rawNormal.x) > Mathf.Abs(rawNormal.y)
+            ? new Vector3(Mathf.Sign(rawNormal.x), 0f, 0f)
+            : new Vector3(0f, Mathf.Sign(rawNormal.y), 0f);
+    }
+
+    private void DetachFromSurface()
+    {
+        isAttached = false;
+    }
+
+    private void DeactivateBoots()
+    {
+        if (!BootsActive)
+            return;
+
+        BootsActive = false;
+        DetachFromSurface();
+        nearestMagneticCollider = null;
+        isOnMagneticSurface = false;
+        SurfaceNormal = Vector3.zero;
+
+        if (playerGravity != null)
+            playerGravity.SetZeroGravity(previousZeroGravity);
+    }
+
+    private void ToggleBoots()
+    {
+        if (!BootsActive)
+        {
+            if (!isOnMagneticSurface)
+            {
+                Debug.Log("No magnetic surface detected!");
+                return;
+            }
+
+            BootsActive = true;
+
+            if (playerGravity != null)
+            {
+                previousZeroGravity = playerGravity.IsZeroGravity;
+                playerGravity.SetZeroGravity(true);
+            }
+
+            Debug.Log("Magnetic boots activated!");
+        }
+        else
+        {
+            DeactivateBoots();
+
+            Debug.Log("Magnetic boots deactivated!");
+        }
+
+    }
+
+    private void OnDisable()
+    {
+        if (BootsActive && playerGravity != null)
+            playerGravity.SetZeroGravity(previousZeroGravity);
+
+        BootsActive = false;
+        DetachFromSurface();
+        nearestMagneticCollider = null;
+        isOnMagneticSurface = false;
+        SurfaceNormal = Vector3.zero;
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireSphere(transform.position, attractionRange);
+    }
+}
