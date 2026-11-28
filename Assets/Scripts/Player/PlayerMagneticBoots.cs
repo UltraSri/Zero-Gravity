@@ -1,3 +1,4 @@
+using NUnit.Framework;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -31,6 +32,10 @@ public class PlayerMagneticBoots : MonoBehaviour
     public Vector3 SurfaceNormal { get; private set; }
 
     public bool BootsActive { get; private set; }
+    [Header("Visual Effects")]
+    [SerializeField] private ParticleSystem magneticBootsEffect;
+    [SerializeField] private ParticleSystem magneticAttachEffect;
+    [SerializeField] private ParticleSystem  magneticDetachEffect;
 
     private void Awake()
     {
@@ -72,6 +77,10 @@ public class PlayerMagneticBoots : MonoBehaviour
     {
         if (distance > detachDistance)
         {
+            if(magneticDetachEffect != null)
+                {
+                    magneticDetachEffect.Play();
+                }
             isAttached = false;
             attachedMagneticCollider = null;
             BootsActive = false;
@@ -90,11 +99,14 @@ public class PlayerMagneticBoots : MonoBehaviour
     if (distance <= attachmentDistance)
     {
         rb.linearVelocity = Vector3.zero;
-
+        if(!isAttached && magneticAttachEffect != null)
+            {
+                magneticAttachEffect.Play();
+            }
         isAttached = true;
         attachedMagneticCollider = nearestMagneticCollider;
-
         return;
+
     }
 
     rb.AddForce(
@@ -229,6 +241,10 @@ public class PlayerMagneticBoots : MonoBehaviour
             }
 
             BootsActive = true;
+            if(magneticBootsEffect != null)
+            {
+                magneticBootsEffect.Play();
+            }
 
             if (playerGravity != null)
             {
