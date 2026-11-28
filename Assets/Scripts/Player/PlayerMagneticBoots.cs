@@ -1,4 +1,7 @@
+using System.Runtime.CompilerServices;
 using NUnit.Framework;
+using Unity.Hierarchy.Editor;
+using Unity.VisualScripting;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -36,6 +39,10 @@ public class PlayerMagneticBoots : MonoBehaviour
     [SerializeField] private ParticleSystem magneticBootsEffect;
     [SerializeField] private ParticleSystem magneticAttachEffect;
     [SerializeField] private ParticleSystem  magneticDetachEffect;
+    [Header("Magnetic Glow")]
+    [SerializeField] private MeshRenderer playerMeshRenderer;
+    [SerializeField] private Material originalMaterial;
+    [SerializeField] private Material magneticGlowMaterial;
 
     private void Awake()
     {
@@ -61,7 +68,7 @@ public class PlayerMagneticBoots : MonoBehaviour
 
     FindNearestMagneticSurface();
 
-    if (nearestMagneticCollider == null)
+    if (nearestMagneticCollider == null && !isAttached)
         return;
 
     Vector3 direction = -SurfaceNormal;
@@ -71,15 +78,21 @@ public class PlayerMagneticBoots : MonoBehaviour
         attractionTarget
     );
 
-    // Check whether the player has walked away
-    // from the surface they were attached to.
     if (isAttached)
     {
-        if (distance > detachDistance)
+        if (attachedMagneticCollider == null || Vector3.Distance(transform.position, attachedMagneticCollider.ClosestPoint(transform.position)) > detachDistance)
         {
+            Debug.Log("Magnetic Detach Effect Triggered");
+        
             if(magneticDetachEffect != null)
                 {
+                    magneticDetachEffect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                     magneticDetachEffect.Play();
+                    Debug.Log("Detach Particles Played");
+                }
+                else
+                {
+                    Debug.LogWarning("Detach Particles Not Played");
                 }
             isAttached = false;
             attachedMagneticCollider = null;
@@ -219,6 +232,12 @@ public class PlayerMagneticBoots : MonoBehaviour
     {
         if (!BootsActive)
             return;
+            if(magneticDetachEffect != null)
+        {
+            magneticDetachEffect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            magneticDetachEffect.Play();
+            Debug.Log("Detach Effect Played From Deactivate Boots");
+        }
 
         BootsActive = false;
         DetachFromSurface();
