@@ -228,6 +228,14 @@ public class PlayerMagneticBoots : MonoBehaviour
         isAttached = false;
     }
 
+    private void SetMagneticGlow(bool enabled)
+    {
+        if(playerMeshRenderer == null)
+        return;
+
+        playerMeshRenderer.material = enabled
+        ? magneticGlowMaterial: originalMaterial;
+    }
     private void DeactivateBoots()
     {
         if (!BootsActive)
@@ -240,6 +248,7 @@ public class PlayerMagneticBoots : MonoBehaviour
         }
 
         BootsActive = false;
+        SetMagneticGlow(false);
         DetachFromSurface();
         nearestMagneticCollider = null;
         isOnMagneticSurface = false;
@@ -260,6 +269,7 @@ public class PlayerMagneticBoots : MonoBehaviour
             }
 
             BootsActive = true;
+            SetMagneticGlow(true);
             if(magneticBootsEffect != null)
             {
                 magneticBootsEffect.Play();
