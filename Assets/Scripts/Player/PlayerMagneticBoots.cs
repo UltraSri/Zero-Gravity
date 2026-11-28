@@ -1,6 +1,8 @@
+using System.Net.Mail;
 using System.Runtime.CompilerServices;
 using NUnit.Framework;
 using Unity.Hierarchy.Editor;
+using Unity.Tutorials.Editor;
 using Unity.VisualScripting;
 using UnityEngine;
 
@@ -43,6 +45,12 @@ public class PlayerMagneticBoots : MonoBehaviour
     [SerializeField] private MeshRenderer playerMeshRenderer;
     [SerializeField] private Material originalMaterial;
     [SerializeField] private Material magneticGlowMaterial;
+    [Header("Magnetic Audio")]
+    [SerializeField] private AudioSource magneticAudioSource;
+    [SerializeField] private AudioClip activationSound;
+    [SerializeField] private AudioClip attachmentSound;
+    [SerializeField] private AudioClip detachmentSound;
+    [SerializeField] private AudioSource bootAudio;
 
     private void Awake()
     {
@@ -58,6 +66,11 @@ public class PlayerMagneticBoots : MonoBehaviour
         if(Input.GetKeyDown(activationKey))
         {
             ToggleBoots();
+
+            if(BootsActive && bootAudio != null)
+            {
+                bootAudio.Play();
+            }
         }
     }
 
@@ -98,6 +111,12 @@ public class PlayerMagneticBoots : MonoBehaviour
             attachedMagneticCollider = null;
             BootsActive = false;
 
+            if (magneticAudioSource != null && detachmentSound != null)
+                {
+                    magneticAudioSource.PlayOneShot(detachmentSound);
+                }
+
+
             if (playerGravity != null)
             {
                 playerGravity.SetZeroGravity(previousZeroGravity);
@@ -112,10 +131,17 @@ public class PlayerMagneticBoots : MonoBehaviour
     if (distance <= attachmentDistance)
     {
         rb.linearVelocity = Vector3.zero;
+
         if(!isAttached && magneticAttachEffect != null)
             {
                 magneticAttachEffect.Play();
             }
+        
+        if(magneticAudioSource != null && attachmentSound != null)
+            {
+                magneticAudioSource.PlayOneShot(attachmentSound);
+            }
+
         isAttached = true;
         attachedMagneticCollider = nearestMagneticCollider;
         return;
@@ -248,6 +274,12 @@ public class PlayerMagneticBoots : MonoBehaviour
         }
 
         BootsActive = false;
+
+        if(magneticAudioSource != null && detachmentSound != null)
+        {
+            magneticAudioSource.PlayOneShot(detachmentSound);
+        }
+
         SetMagneticGlow(false);
         DetachFromSurface();
         nearestMagneticCollider = null;
@@ -270,6 +302,11 @@ public class PlayerMagneticBoots : MonoBehaviour
 
             BootsActive = true;
             SetMagneticGlow(true);
+
+            if(magneticAudioSource != null && activationSound != null)
+            {
+                magneticAudioSource.PlayOneShot(activationSound);   
+            }
             if(magneticBootsEffect != null)
             {
                 magneticBootsEffect.Play();
