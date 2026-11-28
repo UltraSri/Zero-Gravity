@@ -51,6 +51,7 @@ public class PlayerMagneticBoots : MonoBehaviour
     [SerializeField] private AudioClip attachmentSound;
     [SerializeField] private AudioClip detachmentSound;
     [SerializeField] private AudioSource bootAudio;
+    [SerializeField] private AudioSource attachmentAudio;
 
     private void Awake()
     {
@@ -66,11 +67,6 @@ public class PlayerMagneticBoots : MonoBehaviour
         if(Input.GetKeyDown(activationKey))
         {
             ToggleBoots();
-
-            if(BootsActive && bootAudio != null)
-            {
-                bootAudio.Play();
-            }
         }
     }
 
@@ -137,12 +133,20 @@ public class PlayerMagneticBoots : MonoBehaviour
                 magneticAttachEffect.Play();
             }
         
-        if(magneticAudioSource != null && attachmentSound != null)
-            {
-                magneticAudioSource.PlayOneShot(attachmentSound);
-            }
-
         isAttached = true;
+
+        if (attachmentSound != null)
+        {
+            AudioSource attachSource = attachmentAudio != null
+                ? attachmentAudio
+                : magneticAudioSource;
+
+            if (attachSource != null)
+                attachSource.PlayOneShot(attachmentSound);
+            else
+                AudioSource.PlayClipAtPoint(attachmentSound, transform.position);
+        }
+
         attachedMagneticCollider = nearestMagneticCollider;
         return;
 
@@ -303,9 +307,16 @@ public class PlayerMagneticBoots : MonoBehaviour
             BootsActive = true;
             SetMagneticGlow(true);
 
-            if(magneticAudioSource != null && activationSound != null)
+            if (activationSound != null)
             {
-                magneticAudioSource.PlayOneShot(activationSound);   
+                AudioSource activationSource = bootAudio != null
+                    ? bootAudio
+                    : magneticAudioSource;
+
+                if (activationSource != null)
+                    activationSource.PlayOneShot(activationSound);
+                else
+                    AudioSource.PlayClipAtPoint(activationSound, transform.position);
             }
             if(magneticBootsEffect != null)
             {

@@ -762,6 +762,8 @@ MonoBehaviour:
   detachDistance: 2
   surfaceSwitchMargin: 0.25
   surfaceSwitchLockDuration: 0.75
+  activationSound: {fileID: 8300000, guid: f2a21020115627849a403386a53431c4, type: 3}
+  attachmentSound: {fileID: 8300000, guid: ea84a6729b9a01a4a940ab047167f056, type: 3}
   magneticBootsEffect: {fileID: 1254998439}
 --- !u!1 &822497050
 GameObject:
