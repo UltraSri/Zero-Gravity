@@ -48,10 +48,8 @@ public class PlayerMagneticBoots : MonoBehaviour
     [Header("Magnetic Audio")]
     [SerializeField] private AudioSource magneticAudioSource;
     [SerializeField] private AudioClip activationSound;
-    [SerializeField] private AudioClip attachmentSound;
     [SerializeField] private AudioClip detachmentSound;
     [SerializeField] private AudioSource bootAudio;
-    [SerializeField] private AudioSource attachmentAudio;
 
     private void Awake()
     {
@@ -134,18 +132,6 @@ public class PlayerMagneticBoots : MonoBehaviour
             }
         
         isAttached = true;
-
-        if (attachmentSound != null)
-        {
-            AudioSource attachSource = attachmentAudio != null
-                ? attachmentAudio
-                : magneticAudioSource;
-
-            if (attachSource != null)
-                attachSource.PlayOneShot(attachmentSound);
-            else
-                AudioSource.PlayClipAtPoint(attachmentSound, transform.position);
-        }
 
         attachedMagneticCollider = nearestMagneticCollider;
         return;
