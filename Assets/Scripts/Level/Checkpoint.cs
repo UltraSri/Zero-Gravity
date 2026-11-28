@@ -2,20 +2,21 @@ using UnityEngine;
 
 public class Checkpoint : MonoBehaviour
 {
-    private Renderer checkpointRenderer;
-
-    private void Start()
-    {
-        checkpointRenderer = GetComponent<Renderer>();
-    }
-
     private void OnTriggerEnter(Collider other)
     {
-        Debug.Log("Something entered checkpoint: " + other.name);
-        
-        if(other.CompareTag("Player"))
+        HandleContact(other.gameObject);
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        HandleContact(collision.gameObject);
+    }
+
+    private void HandleContact(GameObject other)
+    {
+        if (other.CompareTag("Player"))
         {
-            Debug.Log("Checkpoint activated!");
+            Debug.Log("Checkpoint Reached!");
         }
     }
 }
